@@ -202,14 +202,15 @@ $("xl").onclick=async function(){
   var a=load(),m=$("amsg");
   if(!a.length){m.textContent="Aucune réponse à exporter.";return}
   if(typeof XLSX==="undefined"){m.textContent="La bibliothèque Excel n’a pas pu se charger.";return}
-  var dl=null;try{dl=await claude.use("downloads")}catch(e){}
-  if(!dl){m.textContent="L’export n’est pas disponible dans cette vue. Ouvrez la page dans claude.ai.";return}
   var rows=a.map(function(r){var d=new Date(r.ts);return{"Date":d.toLocaleDateString("fr-FR"),"Heure":d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),"Magasin":r.store,"Satisfaction globale (1-5)":r.sat,"Le plus apprécié":r.liked.join(", "),"Rapport qualité/prix (1-5)":r.price,"Recommandation (0-10)":r.reco,"Commentaire":r.comment,"E-mail":r.email}});
   var ws=XLSX.utils.json_to_sheet(rows);
   ws["!cols"]=[12,8,18,14,34,14,14,50,28].map(function(w){return{wch:w}});
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Réponses");
   var out=XLSX.write(wb,{bookType:"xlsx",type:"array"});
   var name="satisfaction-client-"+new Date().toISOString().slice(0,10)+".xlsx";
+  if(typeof claude==="undefined"){try{XLSX.writeFile(wb,name);m.textContent="Fichier téléchargé : "+name}catch(e){m.textContent="L’export a échoué."}return}
+  var dl=null;try{dl=await claude.use("downloads")}catch(e){}
+  if(!dl){m.textContent="L’export n’est pas disponible dans cette vue.";return}
   try{await dl.save({filename:name,data:new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})});m.textContent="Fichier prêt : "+name}
   catch(e){m.textContent=(e&&e.code==="declined")?"Export annulé.":"L’export a échoué."}
 };
